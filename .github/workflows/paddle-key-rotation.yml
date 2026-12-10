@@ -15,10 +15,12 @@ jobs:
     steps:
       - name: Check and rotate when due
         env:
+          ROTATION_MODE: ${{ github.event_name == 'schedule' && 'scheduled' || 'check' }}
           ROTATION_TRIGGER: ${{ secrets.PADDLE_ROTATION_TRIGGER }}
         run: |
           set -eu
           test -n "$ROTATION_TRIGGER" || { echo "Rotation trigger not configured"; exit 1; }
-          curl --fail --silent --show-error --max-time 90 --request POST \
+          curl --fail-with-body --silent --show-error --max-time 90 --request POST \
+            --header "x-rotation-mode: $ROTATION_MODE" \
             --header "x-rotation-trigger: $ROTATION_TRIGGER" \
             'https://dlzshcshqjdghmtzlbma.supabase.co/functions/v1/rotate-paddle-key'
