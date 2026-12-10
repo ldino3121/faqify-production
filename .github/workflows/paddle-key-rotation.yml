@@ -1,0 +1,24 @@
+name: Paddle key rotation
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: paddle-live-key-rotation
+  cancel-in-progress: false
+jobs:
+  rotate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: paddle-rotation
+    steps:
+      - name: Check and rotate when due
+        env:
+          ROTATION_TRIGGER: ${{ secrets.PADDLE_ROTATION_TRIGGER }}
+        run: |
+          set -eu
+          test -n "$ROTATION_TRIGGER" || { echo "Rotation trigger not configured"; exit 1; }
+          curl --fail --silent --show-error --max-time 90 --request POST \
+            --header "x-rotation-trigger: $ROTATION_TRIGGER" \
+            'https://dlzshcshqjdghmtzlbma.supabase.co/functions/v1/rotate-paddle-key'
