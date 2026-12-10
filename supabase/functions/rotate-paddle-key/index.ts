@@ -1,10 +1,10 @@
 import { rotate } from './rotation.mjs';
 Deno.serve(async req => {
   if (req.method !== 'POST') return new Response(null,{status:405});
-  const expected = Deno.env.get('PADDLE_ROTATION_TRIGGER') ?? '';
-  const supplied = req.headers.get('x-rotation-trigger') ?? '';
+  const expected = (Deno.env.get('PADDLE_ROTATION_TRIGGER') ?? '').trim();
+  const supplied = (req.headers.get('x-rotation-trigger') ?? '').trim();
   // Only a dedicated high-entropy secret can invoke this job.
-  if (expected.length < 32 || supplied.length !== expected.length) return new Response(null,{status:401});
+  if (!(/^[a-fA-F0-9]{64}$/).test(expected) || supplied.length !== expected.length) return new Response(null,{status:401});
   let diff = 0;
   for (let i=0;i<expected.length;i++) diff |= expected.charCodeAt(i)^supplied.charCodeAt(i);
   if (diff !== 0) return new Response(null,{status:401});
