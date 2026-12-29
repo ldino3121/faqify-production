@@ -13,4 +13,4 @@ Allow: /
 User-agent: *
 Allow: /
 
-Sitemap: https://faqify.app/sitemap.xml
+Sitemap: https://www.faqify.app/sitemap.xml
