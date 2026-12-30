@@ -6,6 +6,16 @@ import { intendedDashboard, type CreditPack } from '@/lib/purchase-intent';
 import { useQueryClient } from '@tanstack/react-query';
 import { clearAdminWorkspace } from '@/lib/admin-workspace';
 
+import { getAttribution } from '@/utils/analytics';
+
+// Marketing attribution only. This user-editable label must never grant access or credits.
+const deskCampaign = () => {
+  const first = getAttribution();
+  return first.utm_source === 'youtube' && first.utm_campaign === 'community_desk'
+    ? 'youtube_community_desk' : undefined;
+};
+const DESK_GOOGLE = 'faqify_desk_google_started';
+
 interface AuthContextType {
   user: User | null;
   session: Session | null;
@@ -67,6 +77,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         emailRedirectTo: `${window.location.origin}${intendedDashboard(pack ?? null)}`,
         data: {
           full_name: fullName,
+          ...(deskCampaign() ? { signup_campaign: deskCampaign() } : {}),
         },
         // Only sent when the captcha widget is active (Cloudflare Turnstile).
         ...(captchaToken ? { captchaToken } : {}),
@@ -158,6 +169,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const signInWithGoogle = async (pack?: CreditPack | null) => {
 
+    try {
+      if (deskCampaign()) sessionStorage.setItem(DESK_GOOGLE, String(Date.now()));
+      else sessionStorage.removeItem(DESK_GOOGLE);
+    } catch { /* Attribution must not block authentication. */ }
     // Always use current origin for development
     const redirectUrl = `${window.location.origin}${intendedDashboard(pack ?? null)}`;
 
@@ -181,6 +196,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
 
+
+  useEffect(() => {
+    if (!user) return;
+    try {
+      const started = Number(sessionStorage.getItem(DESK_GOOGLE));
+      if (!started) return;
+      sessionStorage.removeItem(DESK_GOOGLE);
+      const created = Date.parse(user.created_at);
+      if (!deskCampaign() || user.user_metadata?.signup_campaign || user.app_metadata?.provider !== 'google'
+          || !Number.isFinite(created) || created < started - 5000 || Date.now() - started > 900000) return;
+      void supabase.auth.updateUser({ data: { signup_campaign: 'youtube_community_desk' } })
+        .catch(() => undefined);
+    } catch { /* No persistence if session storage is unavailable. */ }
+  }, [user]);
 
   const value = {
     user,

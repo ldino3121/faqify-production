@@ -214,6 +214,8 @@ export default function Admin() {
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <Metric title="Total accounts (as of range end)" value={summaryData.total_accounts} definition="Account count before the selected UTC end boundary, after selected exclusions. This is a point-in-time figure, not new signups."/>
               <Metric title="New signups" value={summaryData.new_signups} definition="Accounts created inside this UTC range."/>
+              <Metric title="Community Desk signups" value={summaryData.desk_signups} definition="Confirmed new accounts tagged from the Community Desk YouTube profile, by creation date. Attribution is best effort."/>
+              <Metric title="Community Desk purchases" value={summaryData.desk_purchases} definition="Completed live purchases in range by accounts tagged at signup. Includes returning buyers, excludes sandbox transactions."/>
               <Metric title="Active users" value={summaryData.active_users} definition="Distinct accounts with a recorded generation request or credit-consuming save in this range."/>
               <Metric title="Paying customers" value={summaryData.paying_customers} definition="Distinct customers with a verified completed Paddle payment in this range, live by default."/>
               <Metric title="Repeat purchasers" value={summaryData.repeat_purchasers} definition="Customers with at least two completed purchases inside this range."/>
